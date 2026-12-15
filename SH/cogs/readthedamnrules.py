@@ -5,6 +5,7 @@ from discord import ui
 from discord.ext import commands
 from dotenv import load_dotenv
 import os
+from utils import detect_product_tag_id, QUESTA_TAG_ID
 from typing import Union, TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -117,7 +118,8 @@ class RTDR(commands.Cog):
         post = await support.create_thread(
             name=f"{title[0:75]} ({reference_message.author.id})", # (USER_ID) adds about 20-24 chars, max is 100 chars
             view=view,
-            files=files
+            files=files,
+            applied_tags=[support.get_tag(detect_product_tag_id(f"{title} {content}") or QUESTA_TAG_ID)]
         )
         self.bot.add_post_to_rtdr(thread_id=post[0].id, owner_id=reference_message.author.id)
         await reference_message.channel.send(content=f'{reference_message.author.mention} asked something about TANK49\'s Extensions (Questa, Badgeify, Swapire). A post was opened to answer it: {post[0].mention}\n-# Please ask any questions about our extensions in <#{SUPPORT_CHANNEL_ID}>. Asking anywhere else repeatedly will result in a punishment.', delete_after=300, allowed_mentions=discord.AllowedMentions.none())

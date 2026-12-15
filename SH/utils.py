@@ -33,6 +33,15 @@ def get_applied_product_tags(post: Thread) -> list[ForumTag]:
     """
     return [post.parent.get_tag(tag_id) for tag_id in PRODUCT_TAG_IDS if tag_id in post._applied_tags]
 
+
+def detect_product_tag_id(content: str) -> int | None:
+    """
+    Returns the product tag ID (Questa, Badgeify or Swapire) matching a product name
+    mentioned in ``content``. Returns ``None`` if none or more than one is mentioned.
+    """
+    matches = [tag_id for word, tag_id in (("badgeify", BADGEIFY_TAG_ID), ("swapire", SWAPIRE_TAG_ID), ("questa", QUESTA_TAG_ID)) if word in content.casefold()]
+    return matches[0] if len(matches) == 1 else None
+
 # other functions
 
 async def setup_db():
