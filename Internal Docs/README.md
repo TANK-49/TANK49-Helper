@@ -44,6 +44,7 @@ SQLite lives at `SH/database/data.db` locally. Its path is resolved relative to 
 | `tags` | Reusable response name, content, creator, creation timestamp and usage count. |
 | `locked_channels_permissions` | Saved everyone-role allow/deny bits for emergency channel controls. |
 | `reminder_waiting` | Retained reminder-related table; ordinary pending reminders use bot-owned memory in the current implementation. |
+| `rtdr_posts` | Bot-created RTDR thread IDs mapped to their original owners, so ownership survives restarts. |
 
 Database helpers open asynchronous SQLite connections and commit mutations. Startup uses `CREATE TABLE IF NOT EXISTS`; there is no versioned migration framework. Some older helpers still refer to tables that startup no longer creates. Do not assume every utility function describes an active feature.
 
@@ -60,7 +61,7 @@ A process restart loses in-memory state. Pending reminder recovery inspects qual
 
 ## Post ownership and transitions
 
-For ordinary threads, owner resolution uses Discord's `owner_id`. For bot-created RTDR threads, it first checks the owner cache, then parses the user ID appended in parentheses to the thread title. Failure returns `0`. Retain this suffix when changing RTDR titles.
+For ordinary threads, owner resolution uses Discord's `owner_id`. For bot-created RTDR threads, the owner mapping is persisted in the `rtdr_posts` table and loaded into the cache at startup; owner resolution checks the cache, then falls back to parsing any user ID appended in parentheses to the thread title for posts created before persistence was added. Failure returns `0`.
 
 Support state is primarily encoded in forum tags. Typical transitions replace unanswered with not solved, then replace the working state with solved or developer review. Several transitions preserve the product tags (Questa, Badgeify, Swapire); check the specific handler before changing that behaviour.
 

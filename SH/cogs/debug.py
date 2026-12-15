@@ -121,7 +121,10 @@ class GlobalCacheModal(ui.Modal):
             cache = interaction.client.rtdr_posts
 
         if debug_type == "clear":
-            cache.clear()
+            if self.cache_type == 'RTDR':
+                interaction.client.clear_rtdr_posts()
+            else:
+                cache.clear()
             await interaction.client.send_log(ALERTS_THREAD_ID, content=f"`{self.cache_type}` cache has been cleared by {interaction.user.mention}")
             await interaction.followup.send(f"{self.cache_type} cache has been cleared!", ephemeral=True)
             return
@@ -157,7 +160,7 @@ class GlobalCacheModal(ui.Modal):
                     return
 
                 owner = self.owner_input.component.values[0]
-                cache[post_id] = owner.id
+                interaction.client.add_post_to_rtdr(post_id, owner.id)
                 await interaction.followup.send(f"Successfully added <#{post_id}> to RTDR cache with {owner.mention} ({owner.id}) as owner.", ephemeral=True)
                 return
 
@@ -167,6 +170,13 @@ class GlobalCacheModal(ui.Modal):
                 cache[post_id] = int(datetime.now(UTC).timestamp())
             await interaction.followup.send(f"Successfully added <#{post_id}> to {self.cache_type} cache.", ephemeral=True)
         elif debug_type == "remove":
+            if self.cache_type == 'RTDR':
+                if post_id in cache:
+                    interaction.client.remove_post_from_rtdr(post_id)
+                    await interaction.followup.send(f"Successfully removed <#{post_id}> ({post_id}) from {self.cache_type} cache.", ephemeral=True)
+                else:
+                    await interaction.followup.send(f"<#{post_id}> ({post_id}) is not in {self.cache_type} cache.", ephemeral=True)
+                return
             try:
                 if isinstance(cache, set):
                     cache.remove(post_id)

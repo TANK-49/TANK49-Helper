@@ -54,6 +54,7 @@ async def setup_db():
             await cu.execute("CREATE TABLE IF NOT EXISTS reminder_waiting(post_id INTEGER PRIMARY KEY NOT NULL, timestamp INTEGER NOT NULL)")
             await cu.execute("CREATE TABLE IF NOT EXISTS locked_channels_permissions(channel_id INTEGER PRIMARY KEY NOT NULL, allow BIGINT, deny BIGINT)")
             await cu.execute("CREATE TABLE IF NOT EXISTS tags(name TEXT UNIQUE NOT NULL, content TEXT NULL, creator_id INTEGER NOT NULL, created_ts INTEGER, uses INTEGER NOT NULL DEFAULT 0)")
+            await cu.execute("CREATE TABLE IF NOT EXISTS rtdr_posts(post_id INTEGER PRIMARY KEY NOT NULL, owner_id INTEGER NOT NULL)")
             await conn.commit()
 
 def generate_random_id() -> str:
@@ -379,3 +380,26 @@ async def delete_tag(name: str):
     async with sql.connect(DB_PATH) as conn:
         await conn.execute("DELETE FROM tags WHERE name=?", (name,))
         await conn.commit()
+
+
+# RTDR posts
+
+async def save_rtdr_post(post_id: int, owner_id: int) -> None:
+    async with sql.connect(DB_PATH) as conn:
+        await conn.execute("INSERT INTO rtdr_posts (post_id, owner_id) VALUES (?, ?) ON CONFLICT(post_id) DO UPDATE SET owner_id=?", (post_id, owner_id, owner_id))
+        await conn.commit()
+
+async def delete_rtdr_post(post_id: int) -> None:
+    async with sql.connect(DB_PATH) as conn:
+        await conn.execute("DELETE FROM rtdr_posts WHERE post_id=?", (post_id,))
+        await conn.commit()
+
+async def delete_all_rtdr_posts() -> None:
+    async with sql.connect(DB_PATH) as conn:
+        await conn.execute("DELETE FROM rtdr_posts")
+        await conn.commit()
+
+async def fetch_rtdr_posts() -> dict[int, int]:
+    async with sql.connect(DB_PATH) as conn:
+        results = await conn.fetchall("SELECT post_id, owner_id FROM rtdr_posts")
+        return {row['post_id']: row['owner_id'] for row in results}

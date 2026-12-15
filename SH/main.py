@@ -5,10 +5,11 @@ from discord.ext import commands, tasks
 from discord import app_commands, ui
 import os
 from dotenv import load_dotenv
-from utils import setup_db, MaxCache
+from utils import setup_db, MaxCache, fetch_rtdr_posts, save_rtdr_post, delete_rtdr_post, delete_all_rtdr_posts
 import unittest, test_functions
 from pathlib import Path
 import time
+import asyncio
 from aiocache import cached
 from datetime import datetime, UTC
 from traceback import print_exception
@@ -55,6 +56,7 @@ class SHBot(commands.Bot):
     async def setup_hook(self):
         unittest.main(test_functions, exit=False)
         await setup_db() # function that creates the db tables if they don't already exist
+        self.rtdr_posts = await fetch_rtdr_posts()
         for filename in os.listdir(COG_DIR):
             if filename.endswith('.py'):
                 await self.load_extension(f"cogs.{filename[:-3]}")
@@ -175,22 +177,32 @@ class SHBot(commands.Bot):
         """
         Helper function to remove from all global cache.
         """
-        self.rtdr_posts.pop(thread_id, None)
+        if self.rtdr_posts.pop(thread_id, None) is not None:
+            asyncio.create_task(delete_rtdr_post(thread_id))
         self.inactive_posts.pop(thread_id, None)
         self.reminded_posts.discard(thread_id)
 
     # CACHE HELPER FUNCTIONS
     def add_post_to_rtdr(self, thread_id: int, owner_id: int) -> None:
         """
-        Adds a post to the `RTDR` cache.
+        Adds a post to the `RTDR` cache and persists the owner mapping.
         """
         self.rtdr_posts[thread_id] = owner_id
+        asyncio.create_task(save_rtdr_post(thread_id, owner_id))
 
     def remove_post_from_rtdr(self, thread_id: int) -> None:
         """
-        Removes a post from the `RTDR` cache.
+        Removes a post from the `RTDR` cache and the persisted owner mapping.
         """
-        self.rtdr_posts.pop(thread_id, None)
+        if self.rtdr_posts.pop(thread_id, None) is not None:
+            asyncio.create_task(delete_rtdr_post(thread_id))
+
+    def clear_rtdr_posts(self) -> None:
+        """
+        Clears the `RTDR` cache and all persisted owner mappings.
+        """
+        self.rtdr_posts.clear()
+        asyncio.create_task(delete_all_rtdr_posts())
 
 
     def add_to_inactive_posts(self, thread_id: int, *, timestamp: int | None = None) -> None:

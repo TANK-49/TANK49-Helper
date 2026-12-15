@@ -109,7 +109,7 @@ The loop also handles eligible posts whose owners have left the server. That pat
 
 Staff can reply to another user's message with the bot mention, optionally followed by a post title, or react with ❓ or ❔. The RTDR workflow creates a support post from the source message and qualifying subsequent messages from the same author, includes supported attachments, and deletes the moved source messages. The created post is tagged with the product mentioned in the message (Questa, Badgeify or Swapire); if the product cannot be detected it defaults to Questa.
 
-The created thread belongs to the bot in Discord. The original user's ID is recorded in a cache and appended to the thread title so owner checks can recover it after a restart.
+The created thread belongs to the bot in Discord. The original user's ID is recorded in the database so owner checks can recover it after a restart.
 
 ### Removing quick replies
 

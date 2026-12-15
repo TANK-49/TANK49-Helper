@@ -66,7 +66,7 @@ The bot's mention-based `restart` command reloads cogs in the running process. I
 
 ## Persistence and validation
 
-The volume retains reusable tags and saved channel permissions. Incident state and several caches live in memory. Pending reminder recovery inspects Discord messages rather than restoring a complete process snapshot.
+The volume retains reusable tags, saved channel permissions and RTDR owner mappings. Incident state and several caches live in memory. Pending reminder recovery inspects Discord messages rather than restoring a complete process snapshot.
 
 Stop the bot before taking a simple file-copy backup of SQLite. Back up storage before changing its schema or replacing a production instance.
 
