@@ -8,6 +8,7 @@ from collections import OrderedDict
 from pathlib import Path
 import random
 import os
+import json
 from dotenv import load_dotenv
 load_dotenv()
 
@@ -55,6 +56,7 @@ async def setup_db():
             await cu.execute("CREATE TABLE IF NOT EXISTS locked_channels_permissions(channel_id INTEGER PRIMARY KEY NOT NULL, allow BIGINT, deny BIGINT)")
             await cu.execute("CREATE TABLE IF NOT EXISTS tags(name TEXT UNIQUE NOT NULL, content TEXT NULL, creator_id INTEGER NOT NULL, created_ts INTEGER, uses INTEGER NOT NULL DEFAULT 0)")
             await cu.execute("CREATE TABLE IF NOT EXISTS rtdr_posts(post_id INTEGER PRIMARY KEY NOT NULL, owner_id INTEGER NOT NULL)")
+            await cu.execute("CREATE TABLE IF NOT EXISTS epi_state(key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)")
             await conn.commit()
 
 def generate_random_id() -> str:
@@ -403,3 +405,23 @@ async def fetch_rtdr_posts() -> dict[int, int]:
     async with sql.connect(DB_PATH) as conn:
         results = await conn.fetchall("SELECT post_id, owner_id FROM rtdr_posts")
         return {row['post_id']: row['owner_id'] for row in results}
+
+
+# EPI state
+
+async def save_epi_data(data: dict) -> None:
+    async with sql.connect(DB_PATH) as conn:
+        await conn.execute("INSERT INTO epi_state (key, value) VALUES ('data', ?) ON CONFLICT(key) DO UPDATE SET value=?", (json.dumps(data), json.dumps(data)))
+        await conn.commit()
+
+async def clear_epi_data() -> None:
+    async with sql.connect(DB_PATH) as conn:
+        await conn.execute("DELETE FROM epi_state WHERE key='data'")
+        await conn.commit()
+
+async def fetch_epi_data() -> dict:
+    async with sql.connect(DB_PATH) as conn:
+        row = await conn.fetchone("SELECT value FROM epi_state WHERE key='data'")
+        if row:
+            return json.loads(row['value'])
+        return {}

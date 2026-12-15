@@ -7,7 +7,7 @@ from discord.utils import find as utils_find
 from dotenv import load_dotenv
 from datetime import timedelta, datetime, UTC
 from utils import save_channel_permissions, get_channel_permissions, delete_channel_permissions, get_locked_channels, \
-    generate_random_id, check_time_more_than, str_to_timedelta, format_mentions
+    generate_random_id, check_time_more_than, str_to_timedelta, format_mentions, save_epi_data, clear_epi_data, fetch_epi_data
 import aiohttp, json, os, asyncio
 
 from typing import Literal, Optional, Any, TYPE_CHECKING
@@ -45,6 +45,10 @@ class GetNotifiedButton(ui.ActionRow):
         else:
             self.epi_users.remove(interaction.user.id)
             await interaction.response.send_message(content="You will no longer be notified for this issue!", ephemeral=True)
+
+        epi_cog: EPI | None = interaction.client.get_cog("EPI")
+        if epi_cog is not None:
+            await epi_cog.persist_epi_state()
 
 
 class GetNotifiedView(ui.LayoutView):
@@ -184,6 +188,7 @@ class EpiDisableView(ui.View):
 
         await self.epi_cog.disable_sticky_message()
         self.epi_data.clear()
+        await self.epi_cog.clear_epi_data()
 
 class LockUnlockSlowmodeChannelsSelect(ui.ChannelSelect):
     def __init__(self, epi_cog: EPI, action: str, reason: str, i: discord.Interaction, *, slowmode: timedelta | None = None):
@@ -416,8 +421,69 @@ class EPI(commands.Cog):
 
         self.channels_ovewrites: dict[int, dict[discord.Role | discord.User | discord.Object, discord.PermissionOverwrite]] = {}
 
+        self._epi_restore: dict = {}
+
+    async def persist_epi_state(self) -> None:
+        """
+        Persists the current EPI state to the database so it survives restarts.
+        """
+        data: dict = {}
+        if self.epi_data:
+            data['enabled'] = True
+            data['started_at'] = self.epi_data.started_at
+            if self.epi_data.message:
+                data['message'] = self.epi_data.message
+            if self.epi_data.status_message:
+                data['status_message'] = [self.epi_data.status_message.channel.id, self.epi_data.status_message.id]
+            if self.epi_data.users:
+                data['users'] = sorted(self.epi_data.users)
+            if self.epi_data.sticky_message:
+                data['sticky_message_id'] = self.epi_data.sticky_message.id
+        await save_epi_data(data)
+
+    async def cog_load(self) -> None:
+        """
+        Restores the in-memory EPI state from the database on startup.
+        """
+        data = await fetch_epi_data()
+        if not data.get('enabled'):
+            return
+        self._epi_restore = data
+        self.epi_data._enabled = True
+        self.epi_data.started_at = int(data.get('started_at') or 0)
+        if data.get('message'):
+            self.epi_data.message = data['message']
+        if data.get('users'):
+            self.epi_data.users = set(data['users'])
+        self.generate_and_set_global_epi_view()
+
+    @commands.Cog.listener('on_ready')
+    async def restore_epi_messages(self) -> None:
+        """
+        Fetches the persisted status and sticky messages once Discord is ready.
+        """
+        if not self.epi_data or not self._epi_restore:
+            return
+        if self._epi_restore.get('status_message'):
+            channel_id, message_id = self._epi_restore['status_message']
+            channel = self.bot.get_channel(channel_id)
+            if channel is not None:
+                try:
+                    self.epi_data.status_message = await channel.fetch_message(message_id)
+                except discord.NotFound:
+                    pass
+        if self._epi_restore.get('sticky_message_id'):
+            channel = self.bot.get_channel(GENERAL_CHANNEL_ID)
+            if channel is not None:
+                try:
+                    self.epi_data.sticky_message = await channel.fetch_message(self._epi_restore['sticky_message_id'])
+                except discord.NotFound:
+                    pass
+
     async def cog_unload(self):
-        await self.disable_sticky_message()
+        if self.epi_data.sticky_task is not None:
+            self.epi_data.sticky_task.cancel()
+        self.epi_data.sticky_task = None
 
     group = app_commands.Group(name="epi", description="Commands related to Emergency Post Information system")
 
@@ -461,6 +527,7 @@ class EPI(commands.Cog):
         self.epi_data.sticky_message = await channel.send(view=view)
         self.epi_data.sticky_task = None
         self.epi_data.is_being_executed = False
+        await self.persist_epi_state()
 
     async def disable_sticky_message(self):
         if self.epi_data.sticky_task is not None:
@@ -532,6 +599,7 @@ class EPI(commands.Cog):
 
         content = f"EPI mode enabled by {interaction.user.mention}.\nCustom message: {message or 'not set'} | Status message: {status_message.jump_url if status_message else 'Not set'} | Sticky: {sticky}"
         await self.bot.send_log(EPI_LOG_THREAD_ID, content=content)
+        await self.persist_epi_state()
         await interaction.followup.send(command_response, ephemeral=True)
 
 
@@ -609,6 +677,7 @@ class EPI(commands.Cog):
                 command_response += "\n- Sticky Message: Disabled"
             else:
                 command_response += "\n- Couldn't disable sticky message: Already disabled."
+        await self.persist_epi_state()
         await interaction.followup.send(command_response, ephemeral=True)
 
     @commands.Cog.listener('on_thread_create')
