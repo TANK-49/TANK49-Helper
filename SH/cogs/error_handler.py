@@ -43,7 +43,7 @@ class ErrorHandler(commands.Cog):
 			error_message = f"This command is on cooldown for another **{e.retry_after:.2f} seconds**!"
 			await ctx.reply(content=error_message, mention_author=False)
 		else:
-			await self.bot.send_unhandled_error(e) # send error to #sapphire-helper-alerts thread under sapphire-experts channel
+			await self.bot.send_unhandled_error(e) # send error to the alerts thread
 			raise e
 
 

@@ -24,9 +24,10 @@ Most IDs are converted to integers when modules are imported. Missing values, bl
 | `NOT_SOLVED_TAG_ID` | Forum tag for answered posts that remain unresolved. |
 | `SOLVED_TAG_ID` | Forum tag for resolved posts. |
 | `NEED_DEV_REVIEW_TAG_ID` | Forum tag for posts awaiting developer review. |
-| `CUSTOM_BRANDING_TAG_ID` | Forum tag identifying Custom Branding posts. |
 | `WAITING_FOR_REPLY_TAG_ID` | Forum tag for posts awaiting a reply to their owner. |
-| `APPEAL_GG_TAG_ID` | Forum tag identifying appeal.gg posts. |
+| `QUESTA_TAG_ID` | Forum tag identifying Questa posts; preserved when state tags change. |
+| `BADGEIFY_TAG_ID` | Forum tag identifying Badgeify posts; preserved when state tags change. |
+| `SWAPIRE_TAG_ID` | Forum tag identifying Swapire posts; preserved when state tags change. |
 | `NTFY_TOPIC_NAME` | ntfy topic receiving developer pages. |
 
 Forum tags must belong to the configured support forum. Log thread IDs must identify threads whose parent channels allow the bot to access or create the webhooks used for logging.
@@ -51,12 +52,11 @@ This table is a feature overview, not a complete permission calculation. Channel
 
 The environment template does not cover every server-specific value. Review these source locations when running another instance:
 
-- `SH/cogs/epi.py`: the lead developer ID, recognised rate-limit channel IDs, and channel names such as `status` and `sapphire-experts`.
-- `SH/cogs/cluster_tracker.py`: the `sapphire-experts` channel lookup and Sapphire status websocket endpoint.
-- `SH/main.py`: user IDs mentioned in unhandled-error notifications and fallback slash-command IDs.
-- UI messages throughout the cogs: Sapphire links, custom emoji and support-server wording.
+- `SH/cogs/epi.py`: the lead developer user ID used for ntfy paging and the `status` channel name used by `/epi enable` and `/epi edit`.
+- `SH/main.py`: the user ID mentioned in unhandled-error notifications and fallback slash-command IDs.
+- UI messages throughout the cogs: product links, custom emoji and support-server wording.
 
-Paging posts to `https://ntfy.sh/`. Live cluster tracking connects to Sapphire's status websocket; EPI also checks `https://sapph.xyz/status`. These integrations require network access.
+Paging posts to `https://ntfy.sh/`. This integration requires network access.
 
 ## Storage
 
@@ -73,4 +73,4 @@ Startup creates missing tables. It does not provide a general migration system. 
 | Slash commands are missing or outdated | Use the bot mention followed by `sync` with a configured staff account, then refresh the client. |
 | A command reports missing permissions | Check both the bot's role permissions and the channel overwrites. |
 | Automated message handling does not work | Check Message Content in the portal and the configured forum/channel IDs. |
-| Paging or cluster tracking fails | Check external-service access and the integration configuration; inspect alerts and process logs. |
+| Paging fails | Check external-service access and the integration configuration; inspect alerts and process logs. |

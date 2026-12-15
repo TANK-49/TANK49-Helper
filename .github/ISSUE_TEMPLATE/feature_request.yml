@@ -1,11 +1,11 @@
 name: Feature request
-description: Propose an improvement to Sapphire Helper or its documentation.
+description: Propose an improvement to TANK49 Helper or its documentation.
 labels: ["feature request"]
 body:
   - type: markdown
     attributes:
       value: |
-        Describe the problem and the behaviour you want. This form is for Sapphire Helper development, including documentation improvements.
+        Describe the problem and the behaviour you want. This form is for TANK49 Helper development, including documentation improvements.
   - type: input
     id: summary
     attributes:

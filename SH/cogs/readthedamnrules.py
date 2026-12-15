@@ -88,7 +88,7 @@ class RTDR(commands.Cog):
         if isinstance(reference_msg.channel, discord.Thread) and reference_msg.channel.parent_id == SUPPORT_CHANNEL_ID:
             return f"{reference_msg.author.mention} in the future please always create your own post instead of using other users' posts!" # asking for help in another user's support post
         elif isinstance(reference_msg.channel, discord.Thread) and reference_msg.channel.parent_id == FEEDBACK_CHANNEL_ID:
-            return f"{reference_msg.author.mention} the feature you suggested is already possible with Sapphire!" # requesting a feature which already exists
+            return f"{reference_msg.author.mention} the feature you suggested is already possible with one of our extensions!" # requesting a feature which already exists
         else:
             return f"{reference_msg.author.mention} please provide any additional information here so we can give you the best help." # default message - if none of the special ones above are used
 
@@ -99,13 +99,13 @@ class RTDR(commands.Cog):
         content = self.get_content(messages_to_move)
         support = self.bot.get_channel(SUPPORT_CHANNEL_ID)
         title = f"Support for {reference_message.author.name}"
-        if message and message.content.removeprefix(self.bot.user.mention): # make sure the message has a content beyond @sapphire helper
+        if message and message.content.removeprefix(self.bot.user.mention): # make sure the message has a content beyond @tank49 helper
             title = message.content.removeprefix(self.bot.user.mention)
 
         view = ui.LayoutView()
 
         user_message = ui.TextDisplay(f"## Original Message:\n{content}")
-        footer = ui.TextDisplay(f"{self.get_extra_content(reference_message)}\n-# Created by {user.mention} | In the future please always create a post in <#{SUPPORT_CHANNEL_ID}> for all Sapphire and appeal.gg related questions.")
+        footer = ui.TextDisplay(f"{self.get_extra_content(reference_message)}\n-# Created by {user.mention} | In the future please always create a post in <#{SUPPORT_CHANNEL_ID}> for all questions about TANK49's Extensions (Questa, Badgeify, Swapire).")
 
         container = ui.Container(user_message)
         if gallery_items:
@@ -120,7 +120,7 @@ class RTDR(commands.Cog):
             files=files
         )
         self.bot.add_post_to_rtdr(thread_id=post[0].id, owner_id=reference_message.author.id)
-        await reference_message.channel.send(content=f'{reference_message.author.mention} asked something about Sapphire or appeal.gg. A post was opened to answer it: {post[0].mention}\n-# Please ask any Sapphire or appeal.gg related questions in <#{SUPPORT_CHANNEL_ID}>. Asking anywhere else repeatedly will result in a punishment.', delete_after=300, allowed_mentions=discord.AllowedMentions.none())
+        await reference_message.channel.send(content=f'{reference_message.author.mention} asked something about TANK49\'s Extensions (Questa, Badgeify, Swapire). A post was opened to answer it: {post[0].mention}\n-# Please ask any questions about our extensions in <#{SUPPORT_CHANNEL_ID}>. Asking anywhere else repeatedly will result in a punishment.', delete_after=300, allowed_mentions=discord.AllowedMentions.none())
         await reference_message.channel.delete_messages(messages_to_move, reason=f"rtdr system used by {user.name}")
     
     @commands.Cog.listener('on_message')

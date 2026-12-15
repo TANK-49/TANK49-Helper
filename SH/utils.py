@@ -7,14 +7,31 @@ import random
 from collections import OrderedDict
 from pathlib import Path
 import random
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
 
 from typing import Any, Generator, Iterable, TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from discord import User, Member
+    from discord import User, Member, Thread, ForumTag
 
 DB_PATH = str(Path(__file__).parent / 'database' / 'data.db')
+
+QUESTA_TAG_ID = int(os.getenv("QUESTA_TAG_ID"))
+BADGEIFY_TAG_ID = int(os.getenv("BADGEIFY_TAG_ID"))
+SWAPIRE_TAG_ID = int(os.getenv("SWAPIRE_TAG_ID"))
+
+PRODUCT_TAG_IDS = (QUESTA_TAG_ID, BADGEIFY_TAG_ID, SWAPIRE_TAG_ID)
+
+
+def get_applied_product_tags(post: Thread) -> list[ForumTag]:
+    """
+    Returns the product forum tags (Questa, Badgeify, Swapire) currently applied
+    to a support post. Used to preserve product tags when state tags change.
+    """
+    return [post.parent.get_tag(tag_id) for tag_id in PRODUCT_TAG_IDS if tag_id in post._applied_tags]
 
 # other functions
 
@@ -28,7 +45,6 @@ async def setup_db():
             await cu.execute("CREATE TABLE IF NOT EXISTS reminder_waiting(post_id INTEGER PRIMARY KEY NOT NULL, timestamp INTEGER NOT NULL)")
             await cu.execute("CREATE TABLE IF NOT EXISTS locked_channels_permissions(channel_id INTEGER PRIMARY KEY NOT NULL, allow BIGINT, deny BIGINT)")
             await cu.execute("CREATE TABLE IF NOT EXISTS tags(name TEXT UNIQUE NOT NULL, content TEXT NULL, creator_id INTEGER NOT NULL, created_ts INTEGER, uses INTEGER NOT NULL DEFAULT 0)")
-            await cu.execute("CREATE TABLE IF NOT EXISTS cluster_tracker_notify(user_id INTEGER PRIMARY KEY NOT NULL)")
             await conn.commit()
 
 def generate_random_id() -> str:
@@ -180,119 +196,6 @@ class MaxCache:
     def discard(self, key) -> None:
         """Remove element elem from the cache if it is present."""
         self._cache.pop(key, None)
-
-
-def _generate_cluster_status_data(
-    *,
-    cluster_count: int = 120,
-    shards_per_cluster: int = 16,
-    first_shard: int = 1,
-    offline_count: int = 0,
-    starting_count: int = 0,
-    online_count: int | None = None,
-    ping_range: tuple[int, int ] = (100, 600),
-    starting_percentage_range: tuple[int, int] = (1, 99),
-    online_shard_range: tuple[int, int] = (0, 0),
-    services=None,
-    seed=None,
-) -> list[dict[str, Any]]:
-    """
-    Used for testing purposes only.
-    Mimics the data received from the status page websocket.
-    """
-    rng = random.Random(seed)
-
-    if online_count is None:
-        online_count = (
-            cluster_count - offline_count - starting_count
-        )
-
-    counts = (offline_count, starting_count, online_count)
-
-    if any(count < 0 for count in counts):
-        raise ValueError("Cluster counts cannot be negative")
-
-    if sum(counts) != cluster_count:
-        raise ValueError(
-            "offline_count + starting_count + online_count "
-            "must equal cluster_count"
-        )
-
-    if not 1 <= starting_percentage_range[0] <= starting_percentage_range[1] <= 99:
-        raise ValueError("Invalid starting percentage range")
-
-    if not 0 <= online_shard_range[0] <= online_shard_range[1] <= shards_per_cluster:
-        raise ValueError("Invalid online shard range")
-
-    states = (
-        ["offline"] * offline_count
-        + ["starting"] * starting_count
-        + ["online"] * online_count
-    )
-
-    rng.shuffle(states)
-
-    clusters = []
-
-    cluster_index = 0
-
-    while cluster_index < cluster_count:
-        state = states[cluster_index]
-
-        if state == "offline":
-            percentage = 0
-            online_shards = 0
-
-        elif state == "starting":
-            percentage = rng.randint(*starting_percentage_range)
-            online_shards = rng.randint(*online_shard_range)
-
-        else:
-            percentage = 100
-            online_shards = rng.randint(*online_shard_range)
-
-        shard_start = first_shard + cluster_index * shards_per_cluster
-
-        clusters.append({
-            "shards": [
-                shard_start,
-                shard_start + shards_per_cluster - 1,
-            ],
-            "shardsStartedPercentage": percentage,
-            "onlineShardCount": online_shards,
-            "ping": rng.randint(*ping_range),
-            "state": state,
-        })
-
-        cluster_index += 1
-
-    result = [{
-        "name": "Main bot",
-        "clusters": clusters,
-    }]
-
-    if services is None:
-        services = [
-            {
-                "name": "Custom branded bots",
-                "smallBar": {
-                    "text": "Operational",
-                    "color": "green",
-                },
-                "bots": True,
-            },
-            {
-                "name": "Dashboard",
-                "smallBar": {
-                    "text": "Operational",
-                    "color": "green",
-                },
-            },
-        ]
-
-    result.extend(services)
-
-    return result
 
 
 def sql_to_dict(sql_results: list[tuple]) -> dict[str, Any]:
@@ -467,21 +370,3 @@ async def delete_tag(name: str):
     async with sql.connect(DB_PATH) as conn:
         await conn.execute("DELETE FROM tags WHERE name=?", (name,))
         await conn.commit()
-
-
-# CLUSTER_TRACKER NOTIFY
-
-async def cluster_tracker_add(user_id: int) -> None:
-    async with sql.connect(DB_PATH) as conn:
-        await conn.execute("INSERT INTO cluster_tracker_notify (user_id) VALUES (?) ON CONFLICT(user_id) DO NOTHING", (user_id ,))
-        await conn.commit()
-
-async def cluster_tracker_remove(user_id: int) -> None:
-    async with sql.connect(DB_PATH) as conn:
-        await conn.execute("DELETE FROM cluster_tracker_notify WHERE user_id=?", (user_id ,))
-        await conn.commit()
-
-async def cluster_tracker_fetch_users() -> list[int]:
-    async with sql.connect(DB_PATH) as conn:
-        results = await conn.fetchall("SELECT user_id FROM cluster_tracker_notify")
-        return [result['user_id'] for result in results]

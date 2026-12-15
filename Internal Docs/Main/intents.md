@@ -1,6 +1,6 @@
 # Discord gateway intents
 
-Gateway intents select the event categories delivered to the bot. Message Content is a privileged intent controlling access to message-content fields. Sapphire Helper constructs its intents explicitly in `SH/main.py`, starting with `discord.Intents.none()`.
+Gateway intents select the event categories delivered to the bot. Message Content is a privileged intent controlling access to message-content fields. TANK49 Helper constructs its intents explicitly in `SH/main.py`, starting with `discord.Intents.none()`.
 
 ## Enabled intents
 

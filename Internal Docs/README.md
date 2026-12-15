@@ -1,6 +1,6 @@
 # Internal documentation
 
-Sapphire Helper is a single asynchronous Python process built on discord.py. Features are organised into cogs, with shared database and formatting helpers in `SH/utils.py`. Read [the command reference](../Documentation/commands.md) for user-visible behaviour and [configuration](../Documentation/configuration.md) for deployment requirements.
+TANK49 Helper is a single asynchronous Python process built on discord.py. Features are organised into cogs, with shared database and formatting helpers in `SH/utils.py`. Read [the command reference](../Documentation/commands.md) for user-visible behaviour and [configuration](../Documentation/configuration.md) for deployment requirements.
 
 ## Source layout
 
@@ -15,7 +15,6 @@ Sapphire Helper is a single asynchronous Python process built on discord.py. Fea
 | `SH/cogs/readthedamnrules.py` | Staff-triggered question redirection into support posts (RTDR). |
 | `SH/cogs/tags.py` | Reusable-answer CRUD, previews, autocomplete and usage tracking. |
 | `SH/cogs/epi.py` | Emergency Post Information, sticky messages, paging and emergency channel controls. |
-| `SH/cogs/cluster_tracker.py` | Status websocket connection, cluster state and outage notifications. |
 | `SH/cogs/bot.py` | Mention-based latency, statistics, extension reload and command sync. |
 | `SH/cogs/debug.py` | Runtime post/cache inspection and database commands. |
 | `SH/cogs/error_handler.py` | Prefix and application-command error handling. |
@@ -44,7 +43,6 @@ SQLite lives at `SH/database/data.db` locally. Its path is resolved relative to 
 | --- | --- |
 | `tags` | Reusable response name, content, creator, creation timestamp and usage count. |
 | `locked_channels_permissions` | Saved everyone-role allow/deny bits for emergency channel controls. |
-| `cluster_tracker_notify` | Outage notification subscriber IDs. |
 | `reminder_waiting` | Retained reminder-related table; ordinary pending reminders use bot-owned memory in the current implementation. |
 
 Database helpers open asynchronous SQLite connections and commit mutations. Startup uses `CREATE TABLE IF NOT EXISTS`; there is no versioned migration framework. Some older helpers still refer to tables that startup no longer creates. Do not assume every utility function describes an active feature.
@@ -54,7 +52,7 @@ Important in-memory state includes:
 - `SHBot.rtdr_posts`: created post IDs mapped to their original owners.
 - `SHBot.pending_posts`: post IDs mapped to reminder timestamps.
 - `SHBot.incomplete_msg_posts`: bounded records used to avoid duplicate guidance.
-- Cog-owned closure tasks, waiting-for-reply tasks, tag-name caches, incident state, recent-page data and cluster status.
+- Cog-owned closure tasks, waiting-for-reply tasks, tag-name caches, incident state and recent-page data.
 
 `MaxCache` stores entries with a fixed maximum size and evicts the oldest entry when adding a new one would exceed that size. It is used for bounded duplicate-suppression records.
 
@@ -64,7 +62,7 @@ A process restart loses in-memory state. Pending reminder recovery inspects qual
 
 For ordinary threads, owner resolution uses Discord's `owner_id`. For bot-created RTDR threads, it first checks the owner cache, then parses the user ID appended in parentheses to the thread title. Failure returns `0`. Retain this suffix when changing RTDR titles.
 
-Support state is primarily encoded in forum tags. Typical transitions replace unanswered with not solved, then replace the working state with solved or developer review. Several transitions preserve Custom Branding and appeal.gg tags; check the specific handler before changing that behaviour.
+Support state is primarily encoded in forum tags. Typical transitions replace unanswered with not solved, then replace the working state with solved or developer review. Several transitions preserve the product tags (Questa, Badgeify, Swapire); check the specific handler before changing that behaviour.
 
 Closure, reminder and waiting-for-reply handling span multiple event listeners and tasks. A change to one transition can affect another feature's eligibility checks or outstanding timers.
 
@@ -80,9 +78,7 @@ The error cog handles expected command-check failures and cooldowns. Other comma
 
 ## Integrations and time
 
-Cluster tracking implements the relevant Engine.IO/Socket.IO text exchange over an aiohttp websocket. It handles heartbeat frames, receives status payloads, and reconnects with exponential backoff capped at 45 seconds. Its default outage threshold is eight minutes.
-
-EPI periodically checks the status page while enabled. Paging publishes ntfy notifications with Discord webhook acknowledgement actions. Automatic rate-limit paging uses local host time for its night-time priority decision; most other time comparisons use UTC.
+EPI sends incident messages and manual paging publishes ntfy notifications with Discord webhook acknowledgement actions. Most time comparisons use UTC.
 
 Changing these integrations requires checking their payload assumptions and response handling. Local utility tests do not validate their live behaviour.
 

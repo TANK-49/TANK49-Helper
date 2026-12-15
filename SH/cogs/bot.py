@@ -44,8 +44,9 @@ class Bot(commands.Cog):
     @commands.command()
     @commands.has_any_role(EXPERTS_ROLE_ID, MODERATORS_ROLE_ID, DEVELOPERS_ROLE_ID)
     async def sync(self, ctx: commands.Context):
+        self.bot.tree.copy_global_to(guild=ctx.guild)
         try:
-            synced = await self.bot.tree.sync()
+            synced = await self.bot.tree.sync(guild=ctx.guild)
         except discord.app_commands.CommandSyncFailure as error:
             await ctx.reply(content=f"Command Sync Failure.\n`{error.text}`", mention_author=False)
             return
@@ -65,7 +66,7 @@ class Bot(commands.Cog):
         view = ui.LayoutView()
         container = ui.Container(accent_colour=0xA06BE6)
 
-        title = ui.TextDisplay("## [Sapphire Helper | Version 6.3](https://github.com/kiki0124/sapphire-helper)")
+        title = ui.TextDisplay("## TANK49 Helper | Version 6.3")
 
         cpu_text = (f"- **CPU Count:** {os.cpu_count()}",
                      f"- **CPU Load:** {psutil.cpu_percent()}%")

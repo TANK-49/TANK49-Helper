@@ -1,8 +1,8 @@
-# Contributing to Sapphire Helper
+# Contributing to TANK49 Helper
 
 Contributions should improve the support server's workflows or make the bot easier to maintain. Keep changes focused, explain the resulting behaviour, and provide enough evidence for someone else to review them.
 
-For Sapphire or appeal.gg support, use [the support server](https://discord.gg/RrHJYrh4Mm). Repository issues are for Sapphire Helper itself.
+This repository is a fork of [Sapphire Helper](https://github.com/kiki0124/sapphire-helper). Issues here are for TANK49 Helper itself.
 
 ## Reporting bugs
 

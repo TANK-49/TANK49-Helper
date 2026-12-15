@@ -1,11 +1,11 @@
 name: Bug report
-description: Report an error or unexpected behaviour in Sapphire Helper.
+description: Report an error or unexpected behaviour in TANK49 Helper.
 labels: ["unconfirmed bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Use this form for Sapphire Helper bugs. For Sapphire or appeal.gg support, visit https://discord.gg/RrHJYrh4Mm.
+        Use this form for TANK49 Helper bugs. For product support, use the support server.
         Remove tokens, webhook credentials and private configuration from examples and logs.
   - type: input
     id: summary

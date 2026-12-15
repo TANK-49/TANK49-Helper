@@ -7,7 +7,7 @@ Docker provides the bot's Python runtime. You still need a configured Discord ap
 Run the commands in this guide yourself from the repository root:
 
 ```sh
-docker build -f Dockerfile -t sapphire-helper SH
+docker build -f Dockerfile -t tank49-helper SH
 ```
 
 The root Dockerfile expects `requirements.txt` and `main.py` at the root of its build context. Using `SH` as the context places the application at `/app`, matching its startup command. Building with `docker build .` does not match the current repository layout.
@@ -29,25 +29,25 @@ The repository's root `.dockerignore` is outside the `SH` build context. Keep th
 For foreground logs:
 
 ```sh
-docker run --name sapphire-helper --env-file .env -v sapphire-helper-data:/app/database sapphire-helper
+docker run --name tank49-helper --env-file .env -v tank49-helper-data:/app/database tank49-helper
 ```
 
 For background operation, use this command instead:
 
 ```sh
-docker run -d --name sapphire-helper --env-file .env -v sapphire-helper-data:/app/database sapphire-helper
+docker run -d --name tank49-helper --env-file .env -v tank49-helper-data:/app/database tank49-helper
 ```
 
-These are alternatives. A container named `sapphire-helper` must not already exist when you run either command.
+These are alternatives. A container named `tank49-helper` must not already exist when you run either command.
 
-Register slash commands with `@Sapphire Helper sync` after the bot connects. The invoking account needs a configured staff role.
+Register slash commands with `@TANK49 Helper sync` after the bot connects. The invoking account needs a configured staff role.
 
 ## Logs and lifecycle
 
 ```sh
-docker logs -f sapphire-helper
-docker stop sapphire-helper
-docker start sapphire-helper
+docker logs -f tank49-helper
+docker stop tank49-helper
+docker start tank49-helper
 ```
 
 Stopping a container retains its files and volume. Starting an existing container reuses its original image and environment configuration.
@@ -55,9 +55,9 @@ Stopping a container retains its files and volume. Starting an existing containe
 After changing the application, rebuild the image and recreate the container. Stop and remove the old container first, then use the appropriate run command above with the same volume:
 
 ```sh
-docker stop sapphire-helper
-docker rm sapphire-helper
-docker build -f Dockerfile -t sapphire-helper SH
+docker stop tank49-helper
+docker rm tank49-helper
+docker build -f Dockerfile -t tank49-helper SH
 ```
 
 The named volume remains available after these commands. Do not remove it unless you intend to discard the stored database.
@@ -66,7 +66,7 @@ The bot's mention-based `restart` command reloads cogs in the running process. I
 
 ## Persistence and validation
 
-The volume retains reusable tags, saved channel permissions and cluster-notification subscriptions. Incident state and several caches live in memory. Pending reminder recovery inspects Discord messages rather than restoring a complete process snapshot.
+The volume retains reusable tags and saved channel permissions. Incident state and several caches live in memory. Pending reminder recovery inspects Discord messages rather than restoring a complete process snapshot.
 
 Stop the bot before taking a simple file-copy backup of SQLite. Back up storage before changing its schema or replacing a production instance.
 

@@ -1,6 +1,6 @@
 # Changelog
 
-This file records notable changes to Sapphire Helper. The current development version is 6.4; the entries below describe unreleased work unless a release heading states otherwise.
+This file records notable changes to TANK49 Helper, a fork of [Sapphire Helper](https://github.com/kiki0124/sapphire-helper). Historical entries below describe upstream releases unless a release heading states otherwise.
 
 Dates in release headings use day/month/year. Issue and pull-request links provide implementation context. Historical release entries are retained; this is not an exhaustive list of commits.
 
@@ -12,6 +12,7 @@ Dates in release headings use day/month/year. Issue and pull-request links provi
 
 
 ### Notable Internal Changes
+- Fork adapted for the TANK49's Extensions support server: removed Sapphire cluster tracking and the `/atbl` bug-list command, replaced Custom Branding/appeal.gg tags with product tags (Questa, Badgeify, Swapire), reworded UI messages, replaced Sapphire documentation links, retargeted developer paging and error notifications, and removed the automated rate-limit pager.
 
 
 ## [6.3](https://github.com/kiki0124/Sapphire-helper/compare/6.2...6.3) - 11/12/26

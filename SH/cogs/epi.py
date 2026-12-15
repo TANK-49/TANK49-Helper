@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 import discord
-from discord.ext import commands, tasks
+from discord.ext import commands
 from discord import app_commands, ui
 from discord.utils import find as utils_find
 from dotenv import load_dotenv
 from datetime import timedelta, datetime, UTC
 from utils import save_channel_permissions, get_channel_permissions, delete_channel_permissions, get_locked_channels, \
     generate_random_id, check_time_more_than, str_to_timedelta, format_mentions
-import aiohttp, json, os, asyncio, re
+import aiohttp, json, os, asyncio
 
 from typing import Literal, Optional, Any, TYPE_CHECKING
 if TYPE_CHECKING:
@@ -24,7 +24,7 @@ EPI_LOG_THREAD_ID = int(os.getenv("EPI_LOG_THREAD_ID"))
 NTFY_TOPIC_NAME = os.getenv("NTFY_TOPIC_NAME")
 DEVELOPERS_ROLE_ID = int(os.getenv("DEVELOPERS_ROLE_ID"))
 
-XGE_USER_ID = 265236642476982273
+XGE_USER_ID = 299994785555546113
 
 
 class GetNotifiedButton(ui.ActionRow):
@@ -32,8 +32,6 @@ class GetNotifiedButton(ui.ActionRow):
         super().__init__()
         self.epi_users = epi_data.users
         self.epi_data = epi_data
-        if epi_data.status_page:
-            self.add_item(discord.ui.Button(label="Status Page", url="https://sapph.xyz/status", style=discord.ButtonStyle.link))
 
     @ui.button(label="Notify me when this issue is resolved", custom_id="epi-get-notified", style=discord.ButtonStyle.grey)
     async def on_get_notified_click(self, interaction: discord.Interaction, _: ui.Button):
@@ -134,8 +132,7 @@ class EpiDisableView(ui.View):
             return
 
         self.epi_data._enabled = False
-        self.epi_cog.ping_status_page.cancel()
-        
+
         await interaction.delete_original_response()
 
         per_thread_view = ui.LayoutView()
@@ -234,7 +231,7 @@ class LockUnlockSlowmodeChannelsSelect(ui.ChannelSelect):
             embed = discord.Embed(
                 title="Channel Locked",
                 description=f">>> {self.reason}",
-                colour=0xFFA800 # Default 'warning' colour in Sapphire's default messages which I find quite nice and fitting
+                colour=0xFFA800 # Default 'warning' colour used in the bot's default messages
             )
             embed.set_footer(text=f"@{interaction.user.name} ({interaction.user.id})", icon_url=interaction.user.display_avatar.url)
             await channel.send(embed=embed)
@@ -351,7 +348,7 @@ class EpiData:
         self.thread_to_msgs_map: dict[int, tuple[int, ui.LayoutView]] = {}
 
         self.status_message: discord.Message | None = None
-        self.status_page: bool = True # true if its working, false if its not working
+        self.status_page: bool = False # true if its working, false if its not working
 
         self.users: set[int] = set() # Users who want to get notified
 
@@ -382,15 +379,13 @@ class EpiData:
         return self._enabled
 
 
-PAGE_SERVICE_LITERAL_T = Literal["Sapphire - bot", "Sapphire - dashboard", "appeal.gg", "All"]
+PAGE_SERVICE_LITERAL_T = Literal["Questa", "Badgeify", "Swapire", "All"]
 
 class PageView(ui.LayoutView):
-    def __init__(self, *, message: str, priority: int, service: PAGE_SERVICE_LITERAL_T, cb_affected: bool, case_id: str, pager: int):
+    def __init__(self, *, message: str, priority: int, service: PAGE_SERVICE_LITERAL_T, case_id: str, pager: int):
         super().__init__(timeout=None)
-        cb_affected_fmt = '✅' if cb_affected else '❌'
         description = (f"- Priority: `{priority}`",
-                       f"- Service: *{service}*",
-                       f"- CB affected: {cb_affected_fmt}")
+                       f"- Service: *{service}*")
 
         container = ui.Container(ui.TextDisplay(f"{message}"), 
                                  ui.Separator(), 
@@ -414,7 +409,7 @@ class EPI(commands.Cog):
         self.page_webhook_id: int | None = None
         self.page_webhook_token: str | None = None
 
-        self.recent_page: dict[str, Any] = {} # {"user_id": 1234, "message": "low taper fade is still massive", "timestamp": 1234.56, "priority": 1, "service": "Sapphire - bot", "cb_affected": False, "id": "AbC123"} , used for "a page was made 3 minutes ago, are you sure you want to continue?" for pages up to 5 minutes old
+        self.recent_page: dict[str, Any] = {} # {"user_id": 1234, "message": "low taper fade is still massive", "timestamp": 1234.56, "priority": 1, "service": "Questa", "id": "AbC123"} , used for "a page was made 3 minutes ago, are you sure you want to continue?" for pages up to 5 minutes old
 
         self.epi_data = EpiData()
         self.global_epi_view = GetNotifiedView(self.epi_data, "")
@@ -422,7 +417,6 @@ class EPI(commands.Cog):
         self.channels_ovewrites: dict[int, dict[discord.Role | discord.User | discord.Object, discord.PermissionOverwrite]] = {}
 
     async def cog_unload(self):
-        self.ping_status_page.cancel()
         await self.disable_sticky_message()
 
     group = app_commands.Group(name="epi", description="Commands related to Emergency Post Information system")
@@ -509,7 +503,6 @@ class EPI(commands.Cog):
         self.epi_data.started_at = int(datetime.now(UTC).timestamp())
 
         command_response = "Successfully enabled EPI mode!"
-        self.ping_status_page.start()
         if message:
             self.epi_data.message = message
             command_response += f"\n- Custom message: {message}"
@@ -698,7 +691,7 @@ class EPI(commands.Cog):
                 webhook = wb
                 break
         else:
-            webhook = await channel.create_webhook(name="Created by Sapphire helper")
+            webhook = await channel.create_webhook(name="Created by TANK49 Helper")
 
         self.page_webhook_id = webhook.id
         self.page_webhook_token = webhook.token
@@ -710,7 +703,6 @@ class EPI(commands.Cog):
                         priority: int, 
                         followup: discord.WebhookMessage | discord.Message,
                         case_id: str,
-                        cb_affected: bool = False,
                         *,
                         user: discord.Member | discord.User | None = None,
                         ):
@@ -722,10 +714,6 @@ class EPI(commands.Cog):
         }
 
         tags = [severity_emojis.get(priority, "question")]
-        if cb_affected:
-            tags.append("moneybag") # 💰
-        if not user: # an automated page for rate limits
-            tags.append("robot") # 🤖
 
         # set the webhook ID and token (if needed)
         await self.set_webhook_page(followup.channel)
@@ -775,24 +763,20 @@ class EPI(commands.Cog):
 
             async with session.post("https://ntfy.sh/", data=json.dumps(data)) as res:
                 if res.status == 200: # OK
-                    if user:
-                        service = title.removesuffix(f" | Sent by @{user.name}")
-                        await self.bot.send_log(EPI_LOG_THREAD_ID, content=f"{user.mention} used /page. Service: {service} | Message: `{description}` | Priority: {priority} | Custom Branding Affected: {cb_affected}\n-# ID: [{case_id}]({followup.jump_url})")
-                    else:
-                        await self.bot.send_log(EPI_LOG_THREAD_ID, content=f"Sent automated page for ratelimits | Priority: {priority}\n-# ID: [{case_id}]({followup.jump_url})")    
+                    service = title.removesuffix(f" | Sent by @{user.name}")
+                    await self.bot.send_log(EPI_LOG_THREAD_ID, content=f"{user.mention} used /page. Service: {service} | Message: `{description}` | Priority: {priority}\n-# ID: [{case_id}]({followup.jump_url})")
                 else:
                     raise Exception(await res.text())
 
     @app_commands.command(name="page", description="Alert the lead developer of any downtime or critical issues")
     @app_commands.checks.has_any_role(EXPERTS_ROLE_ID, MODERATORS_ROLE_ID, DEVELOPERS_ROLE_ID)
     @app_commands.describe(
-        service="The affected service(s) - Sapphire- bot/dashboard | appeal.gg | All",
+        service="The affected service(s) - Questa | Badgeify | Swapire | All",
         message="The message to send", 
-        priority="1 - lowest, 4 - highest (most critical)", 
-        cb_affected="Whether custom branding is affected or not (for Sapphire outages)"
+        priority="1 - lowest, 4 - highest (most critical)"
     )
     async def page(self, interaction: discord.Interaction, service: PAGE_SERVICE_LITERAL_T, message: str, 
-                   priority: Literal["4 | Night", "3 | Major issue", "2 | Minor issue", "1 | Information"], cb_affected: bool):
+                   priority: Literal["4 | Night", "3 | Major issue", "2 | Minor issue", "1 | Information"]):
         priority_dict : dict[str, int] = {
             "4 | Night": 4,
             "3 | Major issue": 3,
@@ -803,7 +787,7 @@ class EPI(commands.Cog):
         case_id = generate_random_id()
         priority_num = priority_dict[priority]
         new_view = PageView(message=message, priority=priority_num, service=service, 
-                            cb_affected=cb_affected, case_id=case_id, pager=interaction.user.id)
+                            case_id=case_id, pager=interaction.user.id)
 
         if self.recent_page and not check_time_more_than(self.recent_page['timestamp'], timedelta(minutes=15)):
             await interaction.response.defer(ephemeral=True)
@@ -816,17 +800,16 @@ class EPI(commands.Cog):
                     "timestamp": round(datetime.now(UTC).timestamp()),
                     "priority": priority_num,
                     "service": service,
-                    "cb_affected": cb_affected,
                     "id": case_id
                 }
-                await self.send_page(f"{service} | Sent by @{interaction.user.name}", message, priority_num, followup_msg, case_id, cb_affected, user=interaction.user)
+                await self.send_page(f"{service} | Sent by @{interaction.user.name}", message, priority_num, followup_msg, case_id, user=interaction.user)
                 await followup_msg.edit(view=new_view, content=None)
 
             button = ui.Button(style=discord.ButtonStyle.danger, label="Confirm", custom_id="page-confirm")
             button.callback = callback
             view = ui.View(timeout=60 * 15).add_item(button)
             await interaction.followup.send(f"A page was sent <t:{self.recent_page['timestamp']}:R> by <@{self.recent_page['user_id']}>:"
-                                            f"\n- Service: `{self.recent_page['service']}`\n- Message: `{self.recent_page['message']}`\n- Priority: `{self.recent_page['priority']}`\n- CB affected: `{self.recent_page['cb_affected']}`\n- ID: `{self.recent_page['id']}`"
+                                            f"\n- Service: `{self.recent_page['service']}`\n- Message: `{self.recent_page['message']}`\n- Priority: `{self.recent_page['priority']}`\n- ID: `{self.recent_page['id']}`"
                                             "\nAre you sure you would like to send this one?\n-# Click *confirm* to page, dismiss message to cancel.", 
                                             ephemeral=True, view=view)
         else:
@@ -838,57 +821,10 @@ class EPI(commands.Cog):
                 "timestamp": round(datetime.now(UTC).timestamp()),
                 "priority": priority_num,
                 "service": service,
-                "cb_affected": cb_affected,
                 "id": case_id
             }
-            await self.send_page(f"{service} | Sent by @{interaction.user.name}", message, priority_num, followup, case_id, cb_affected, user=interaction.user)
+            await self.send_page(f"{service} | Sent by @{interaction.user.name}", message, priority_num, followup, case_id, user=interaction.user)
             await followup.edit(view=new_view, content=None)
-
-    @commands.Cog.listener("on_message")
-    async def autopage_on_ratelimit(self, ratelimit_message: discord.Message):
-        if not ratelimit_message.channel.id in (1023568468206956554, 1146016865345343531) or not ratelimit_message.author.bot: # #cluster-log and the id of the channel in testing server as I don't want to add another .env variable
-            return
-        if XGE_USER_ID not in ratelimit_message.raw_mentions:
-            return
-        experts_channel = discord.utils.get(ratelimit_message.guild.text_channels, name="sapphire-experts") or self.bot.get_channel(EPI_LOG_THREAD_ID).parent
-        if experts_channel is None:
-            return
-        msg = await experts_channel.send(f"Sending automated page for {ratelimit_message.jump_url}")
-        if datetime.now().hour > 21 or datetime.now().hour < 7: # from 10 PM to 7 AM
-            priority = 4
-        else:
-            priority = 3
-        h_pattern = r"\[ H\d+ ]" # [ H<some number> ] e.g. [ H16 ] from the message 
-        resets_pattern = r"<t:(\d+):R>"
-        h = re.findall(pattern=h_pattern, string=ratelimit_message.content)
-        h = h[0] if h else "Unknown"
-        _resets_timestamp = re.findall(resets_pattern, string=ratelimit_message.content)
-        resets_timestamp = _resets_timestamp[0] if _resets_timestamp else None
-        if resets_timestamp:
-            time = datetime.fromtimestamp(int(resets_timestamp))
-            page_msg = f"Resets at: {time.hour}:{time.minute}:{time.second}"
-        else:
-            page_msg = "Resets at: Unknown"
-
-        case_id = generate_random_id()
-        self.recent_page = {
-            "user_id": ratelimit_message.author.id,
-            "message": page_msg,
-            "timestamp": round(datetime.now(UTC).timestamp()),
-            "priority": priority,
-            "service": f"{h} Ratelimited",
-            "cb_affected": False,
-            "id": case_id
-        }
-        await self.send_page(f"{h} Ratelimited", page_msg, priority, msg, case_id)
-        await msg.edit(content=f"Automated page for [ratelimits]({ratelimit_message.jump_url}) sent successfully.\n-# Priority: {priority} | ID: {case_id}")
-
-    @tasks.loop(minutes=2.5)
-    async def ping_status_page(self):
-        async with aiohttp.ClientSession(trust_env=True) as cs:
-            async with cs.get("https://sapph.xyz/status", timeout=aiohttp.ClientTimeout(total=15)) as req:
-                self.epi_data.status_page = req.status == 200 # true if the status is 200 - OK, else false
-
 
     @group.command(name="view", description="Get debug information on EPI and paging")
     @app_commands.checks.has_any_role(EXPERTS_ROLE_ID, DEVELOPERS_ROLE_ID, MODERATORS_ROLE_ID)

@@ -65,8 +65,7 @@ class EvalSqlModal(ui.Modal):
         tables_and_queries = ("Table Name: Possible query names:",
                               "- reminder_waiting: (`post_id`, `timestamp`)",
                               "- locked_channels_permissions: (`channel_id`, `allow`, `deny`)",
-                              "- tags: (`name`, `content`, `creator_id`, `created_ts`, `uses`)",
-                              "- cluster_tracker_notify: `user_id`")
+                              "- tags: (`name`, `content`, `creator_id`, `created_ts`, `uses`)")
         self.add_item(ui.TextDisplay('\n'.join(tables_and_queries)))
 
         self.sql_cmd = ui.Label(text="SQL Command", component=ui.TextInput(style=discord.TextStyle.long,
@@ -151,7 +150,7 @@ class GlobalCacheModal(ui.Modal):
         if debug_type == "add":
             if self.cache_type == 'RTDR':
                 if post.owner_id != interaction.client.user.id:
-                    await interaction.followup.send("This post must be created by Sapphire Helper in order for it to be a RTDR post!", ephemeral=True)
+                    await interaction.followup.send("This post must be created by TANK49 Helper in order for it to be a RTDR post!", ephemeral=True)
                     return
                 if not self.owner_input.component.values:
                     await interaction.followup.send(f"A user is needed in order to add a post to RTDR!", ephemeral=True)

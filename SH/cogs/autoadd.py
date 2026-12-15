@@ -6,7 +6,7 @@ import re
 import random
 import os
 from dotenv import load_dotenv
-from utils import generate_random_id, MaxCache
+from utils import generate_random_id, MaxCache, get_applied_product_tags
 from discord import ui
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
@@ -19,11 +19,9 @@ NOT_SOLVED_TAG_ID = int(os.getenv("NOT_SOLVED_TAG_ID"))
 SUPPORT_CHANNEL_ID = int(os.getenv('SUPPORT_CHANNEL_ID'))
 NEED_DEV_REVIEW_TAG_ID = int(os.getenv('NEED_DEV_REVIEW_TAG_ID'))
 UNANSWERED_TAG_ID = int(os.getenv('UNANSWERED_TAG_ID'))
-CUSTOM_BRANDING_TAG_ID = int(os.getenv('CUSTOM_BRANDING_TAG_ID'))
 ALERTS_THREAD_ID = int(os.getenv('ALERTS_THREAD_ID'))
 EXPERTS_ROLE_ID = int(os.getenv('EXPERTS_ROLE_ID'))
 MODERATORS_ROLE_ID = int(os.getenv('MODERATORS_ROLE_ID'))
-APPEAL_GG_TAG_ID = int(os.getenv("APPEAL_GG_TAG_ID"))
 DEVELOPERS_ROLE_ID = int(os.getenv("DEVELOPERS_ROLE_ID"))
 
 
@@ -39,13 +37,8 @@ class ConfirmCloseButtons(ui.ActionRow):
         await interaction.message.edit(view=new_view)
 
         solved = interaction.channel.parent.get_tag(SOLVED_TAG_ID)
-        appeal = interaction.channel.parent.get_tag(APPEAL_GG_TAG_ID)
-        cb = interaction.channel.parent.get_tag(CUSTOM_BRANDING_TAG_ID)
         tags = [solved]
-        if appeal in interaction.channel.applied_tags:
-            tags.append(appeal)
-        if cb in interaction.channel.applied_tags:
-            tags.append(cb)
+        tags.extend(get_applied_product_tags(interaction.channel))
 
         action_id = generate_random_id()
 
@@ -108,7 +101,7 @@ class MoreInfoView(ui.LayoutView):
                                     "- If you are facing problems:",
                                     "  - What have you already tried?",
                                     "  - Attach a screenshot/video of your current setup"))),
-            ui.TextDisplay("While waiting, you may check out *[Docs](https://docs.sapph.xyz/#/overview)/[Guides](https://docs.sapph.xyz/#/guides/)/[FAQ](https://docs.sapph.xyz/#/faq/)* for possible solutions!")
+            ui.TextDisplay("While waiting, you may check out the store pages for [Questa](<https://chromewebstore.google.com/detail/questpilot/mlneogfinanohpenflbikmpnkaopcdih>) or [Badgeify](<https://chromewebstore.google.com/detail/Badgeify/aicfabpahcjnhdlnnhpjdfmeoghakncb>) for possible solutions!")
             )
 
         unexpected_issue_container = ui.Container(
@@ -116,9 +109,9 @@ class MoreInfoView(ui.LayoutView):
             ui.Separator(),
             ui.TextDisplay("\n".join(("- Explain exactly the issue you are facing",
                                     "- What have you already tried?",
-                                    "- Check your [error log](https://dashboard.sapph.xyz/?redirect=/general-settings/error-log) & send a photo of it",
+                                    "- Include the exact steps that reproduce the issue",
                                     "- Show a screenshot/video of your setup"))),
-            ui.TextDisplay("While waiting, you may check out some *[Common Issues](https://docs.sapph.xyz/#/troubleshoot/)*"))
+            ui.TextDisplay("While waiting, you may check out the store pages for [Questa](<https://chromewebstore.google.com/detail/questpilot/mlneogfinanohpenflbikmpnkaopcdih>) or [Badgeify](<https://chromewebstore.google.com/detail/Badgeify/aicfabpahcjnhdlnnhpjdfmeoghakncb>) for possible solutions!"))
 
 
         self.add_item(setup_container).add_item(unexpected_issue_container)
@@ -179,7 +172,7 @@ class AutoAdd(commands.Cog):
         if SOLVED_TAG_ID not in tags and NEED_DEV_REVIEW_TAG_ID not in tags and message.id != message.channel.id: # if the message id == message channel id it means that its a starter message of a thread.
             if SOLVED_POSITIVE_PATTERN.search(message.content) is None or SOLVED_NEGATIVE_PATTERN.search(message.content) is not None:
                 return
-            await message.reply(content=f"-# <:tree_corner:1272886415558049893>Command suggestion: </solved:{await self.bot.get_solved_id()}>")
+            await message.reply(content=f"-# <:tree_corner:1582198084119826472>Command suggestion: </solved:{await self.bot.get_solved_id()}>")
             self.sent_cmd_suggestion_posts.add(message.channel.id)
 
     async def replace_unanswered_tag(self, message: discord.Message):
@@ -189,12 +182,7 @@ class AutoAdd(commands.Cog):
         owner_id = self.bot.get_post_owner_id(message.channel)
         if message.author.id != owner_id:
             tags = [message.channel.parent.get_tag(NOT_SOLVED_TAG_ID)]
-            cb = message.channel.parent.get_tag(CUSTOM_BRANDING_TAG_ID)
-            appeal = message.channel.parent.get_tag(APPEAL_GG_TAG_ID)
-            if cb in applied_tags: 
-                tags.append(cb)
-            if appeal in applied_tags:
-                tags.append(appeal)
+            tags.extend(get_applied_product_tags(message.channel))
             action_id = generate_random_id()
             await message.channel.edit(applied_tags=tags, reason=f"ID: {action_id}. Auto-remove unanswered tag and replace with not solved tag")
             await self.bot.send_log(ALERTS_THREAD_ID, action_id=action_id, post_mention=message.channel.mention, tags=tags, context="Replace unanswered tag with not solved")

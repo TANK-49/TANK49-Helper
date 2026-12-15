@@ -86,7 +86,7 @@ class SHBot(commands.Bot):
             parent = log_thread.parent
         webhooks = [webhook for webhook in await parent.webhooks() if webhook.token]
         if not webhooks:
-            webhook = await log_thread.parent.create_webhook(name="Created by Sapphire Helper", reason="Create a webhook for action logs, EPI logs and so on. It will be reused in the future if it wont be deleted.")
+            webhook = await log_thread.parent.create_webhook(name="Created by TANK49 Helper", reason="Create a webhook for action logs, EPI logs and so on. It will be reused in the future if it wont be deleted.")
         else:
             webhook = webhooks[0]
 
@@ -103,8 +103,8 @@ class SHBot(commands.Bot):
 
     # This is defined here so that tasks.loop errors can use this
     async def send_unhandled_error(self, error: BaseException, *, interaction: discord.Interaction | None = None, task: tasks.Loop | None = None) -> None:
-        # 1105414178937774150 - Kiki, 802167689011134474 - Sacul
-        content = f"<@1105414178937774150> <@802167689011134474>\nUnhandled error: `{error}`"
+        # 299994785555546113 - TANK49
+        content = f"<@299994785555546113>\nUnhandled error: `{error}`"
 
         if interaction:
             interaction_created_at = interaction.created_at.timestamp()
@@ -124,7 +124,7 @@ class SHBot(commands.Bot):
         elif task:
             content += f"\n### Tasks.Loop Error:\n>>> - {task._name}\n- Current iterations: `{task.current_loop}`"
         await self.send_log(ALERTS_THREAD_ID, content=content, 
-                            allowed_mentions=discord.AllowedMentions(users=[discord.Object(1105414178937774150), discord.Object(802167689011134474)]))
+                            allowed_mentions=discord.AllowedMentions(users=[discord.Object(299994785555546113)]))
         print_exception(error)
 
     @cached()

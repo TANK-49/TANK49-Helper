@@ -2,7 +2,7 @@
 
 Commands below use their registered names in the current source. Slash commands are available in guild contexts. **Staff** means a member with at least one configured Community Expert, Moderator or Developer role; it does not mean every account with Discord administrator permissions.
 
-Mention commands use the bot's actual mention as a prefix, for example `@Sapphire Helper ping`. Run `@Sapphire Helper sync` after command changes to update Discord's registrations.
+Mention commands use the bot's actual mention as a prefix, for example `@TANK49 Helper ping`. Run `@TANK49 Helper sync` after command changes to update Discord's registrations.
 
 ## Support posts
 
@@ -13,10 +13,9 @@ These commands operate in the configured support forum's threads.
 | `/solved` | Staff or post owner | Marks the post solved and schedules archiving after one hour. Posts needing developer review or with “forwarded” in their title require confirmation. |
 | `/unsolve` | Staff or post owner | Cancels a tracked closure task and changes the post back to not solved. The handler does not explicitly clear the archived flag. |
 | `/needs-dev-review` | Staff | Offers a choice between adding the developer-review tag and sending the associated questions. |
-| `/atbl` | Staff | Adds an `[ATBL]` title prefix, developer-review tag and priority guidance. It does not create an issue in an external tracker. |
 | `/remove` | Staff | Removes a selected member from the thread, with an optional reason. The post owner cannot be removed. |
 | `/incomplete-post` | Members | Requests more information. Rejects solved/developer-review posts and posts already recorded as receiving automatic incomplete-post guidance. Also available as a mention command. |
-| `/unrelated` | Members; non-staff cooldown | Sends guidance for questions outside Sapphire or appeal.gg. Staff use also locks the post and marks it solved; the code attempts delayed archiving after ten minutes. |
+| `/unrelated` | Members; non-staff cooldown | Sends guidance for questions outside the extensions. Staff use also locks the post and marks it solved; the code attempts delayed archiving after ten minutes. |
 
 Staff checks and owner checks are enforced separately from Discord's permissions. The bot must also have permission to perform the requested action.
 
@@ -45,11 +44,11 @@ EPI means **Emergency Post Information**. All commands in this section require s
 | `/epi edit` | Updates incident text, status-message reference or sticky behaviour. Omitted values retain their existing settings; use `-` to remove the text or status reference. |
 | `/epi disable` | Requires confirmation, sends resolution updates, notifies subscribed users, removes the sticky message and clears incident state. |
 | `/epi view` | Shows incident state and the most recent page. |
-| `/page` | Sends an ntfy notification to the lead developer for a selected service, message, priority and Custom Branding impact. |
+| `/page` | Sends an ntfy notification to the lead developer for a selected service (Questa, Badgeify, Swapire or All), message and priority. |
 
 Users can toggle resolution notifications through the button on an EPI message. Subscriptions belong to the current in-memory incident.
 
-Paging priorities range from information to a critical night-time page. If a page was sent within the last 15 minutes, another manual page requires confirmation. Paging can also occur automatically for recognised bot messages mentioning the lead developer in the configured hard-coded rate-limit channels.
+Paging priorities range from information to a critical night-time page. If a page was sent within the last 15 minutes, another manual page requires confirmation.
 
 ## Emergency channel controls
 
@@ -61,19 +60,6 @@ These commands require staff access and are intended for emergencies. Each opens
 | `/unlock` | Restores the saved everyone overwrite for a channel recorded as locked. It does not restore a complete snapshot of all previous overwrites. |
 | `/slowmode` | Sets the selected channels' slowmode using a duration such as `30s` or `1m, 30s`; `0s` disables it. |
 
-## Cluster monitoring
-
-All cluster commands require staff access. They are subcommands of `/cluster_tracker`, not separate commands with underscore-separated suffixes.
-
-| Command | Behaviour |
-| --- | --- |
-| `/cluster_tracker status` | Shows cluster availability, the five slowest clusters, dashboard/Custom Branding status and receipt time. Can change the outage threshold or clear tracked state. |
-| `/cluster_tracker search` | Looks up comma-separated cluster numbers or sorts by ping. |
-| `/cluster_tracker notify_me` | Adds or removes the invoking user's outage subscription, or lists subscribers. |
-| `/cluster_tracker websocket` | Views connection state or requests connect, disconnect or force-disconnect. |
-
-The default outage threshold is eight minutes. Monitoring begins when the cog loads. It sends a notification after the threshold is reached and a recovery update when all clusters return online. Subscriber IDs persist in SQLite; cluster state and threshold edits do not.
-
 ## Reminder diagnostics
 
 All reminder commands require staff access.
@@ -81,8 +67,7 @@ All reminder commands require staff access.
 | Command | Behaviour |
 | --- | --- |
 | `/reminders debug` | Shows loop state, timing and information about previously fetched posts. |
-| `/reminders get_active_threads` | Fetches active support threads; optionally checks whether a selected post is included. |
-| `/reminders restore_inactive_posts` | Attempts to reconstruct inactive posts that are pending reminders from qualifying Discord messages. |
+| `/reminders restore_reminder_caches` | Attempts to reconstruct inactive posts that are pending reminders from qualifying Discord messages. |
 | `/reminders simulate` | Runs the real reminder eligibility function for one post after a short delay. It can send a reminder and change pending state. |
 
 Despite its name, `simulate` is not a dry run.
@@ -94,7 +79,7 @@ Despite its name, `simulate` is not a dry run.
 | `/ping` | Members | Reports gateway and message-request latency. Non-staff have a 15-second cooldown. |
 | `/stats` | Staff | Shows version, host CPU/memory figures, uptime and extension-reload time. |
 | `/extensions` | Staff | Configure extensions. Refuses while EPI is enabled. It does not restart the process. |
-| `@Sapphire Helper sync` | Staff | Registers the current application commands with Discord. |
+| `@TANK49 Helper sync` | Staff | Registers the current application commands with Discord. |
 | `/debug post` | Staff | Shows owner, tags, archive/lock state and pending-reminder state for a post. |
 | `/debug global_cache` | Staff | Opens a modal to inspect or change RTDR or inactive_posts-post caches. |
 | `/debug create_db_table` | Staff | Runs the same table-creation helper used at startup. |
@@ -109,6 +94,8 @@ New support posts receive the unanswered tag. A response from someone other than
 Messages from the owner that resemble a resolution can trigger a suggestion to use `/solved`. This is a text heuristic, not an automatic resolution decision. Deleting an eligible starter message triggers buttons asking whether to close the post or keep it open.
 
 An owner message in an eligible answered post schedules the waiting-for-reply tag after ten minutes. Another user's reply cancels the pending task or removes the tag.
+
+Product tags (Questa, Badgeify, Swapire) are preserved whenever a state transition replaces the post's tags, so a post keeps its product label while being solved, unsolved or sent for developer review.
 
 ### Inactivity reminders
 
@@ -126,6 +113,6 @@ The created thread belongs to the bot in Discord. The original user's ID is reco
 
 ### Removing quick replies
 
-In support posts, 🗑️ or ❌ reactions can remove eligible messages from Sapphire or Sapphire Helper. Staff can remove them; non-staff must match the recognised interaction, recommendation or reply attribution. Deletions are logged.
+In support posts, 🗑️ or ❌ reactions can remove eligible bot messages. Staff can remove them; non-staff must match the recognised interaction, recommendation or reply attribution. Deletions are logged.
 
 For implementation details and known limitations, see [internal documentation](../Internal%20Docs/README.md).

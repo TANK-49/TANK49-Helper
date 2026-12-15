@@ -1,21 +1,19 @@
-# Sapphire Helper
+# TANK49 Helper
 
-Sapphire Helper is a Discord bot built for the Sapphire Support server. It manages support posts, automates follow-ups, provides reusable answers, and helps staff respond to service incidents.
+TANK49 Helper is a Discord bot built for the TANK49's Extensions support server. It manages support posts for Questa, Badgeify and Swapire, automates follow-ups, provides reusable answers, and helps staff respond to incidents.
 
-The source was made public on 9 September 2025 so people can learn from it and contribute improvements. The current development version is **6.4 (unreleased)**.
-
-> [!IMPORTANT]
-> **Need support for Sapphire or appeal.gg?** Visit the [support server](https://discord.gg/RrHJYrh4Mm). Use this repository for Sapphire Helper bugs, feature requests and contributions.
+The source is a fork of the public [Sapphire Helper](https://github.com/kiki0124/sapphire-helper) bot, adapted so there is no dependency on Sapphire or appeal.gg.
 
 ## Features
 
 - **Support-post management:** solved and unsolved states, developer-review requests, automatic tags, and delayed closure.
 - **Follow-ups:** inactivity reminders, closure of abandoned posts, and requests for missing information.
+- **Product tags:** posts are automatically tagged with their product (Questa, Badgeify or Swapire) and those tags are preserved when post state changes.
 - **Reusable answer tags** with autocomplete, previews and usage tracking.
 - Staff-triggered **redirection of support questions** into their own forum posts.
 - **Emergency Post Information (EPI):** incident messages, optional sticky updates, and resolution notifications.
-- **Developer paging** through ntfy, including automated pages for recognised rate-limit messages.
-- **Live Sapphire cluster monitoring** with outage notifications and staff subscriptions.
+- **Developer paging** through ntfy, including manual pages for the configured services.
+- **Emergency channel controls:** locking, unlocking and slowmode for text and forum channels.
 
 ## Requirements
 
@@ -24,9 +22,9 @@ The source was made public on 9 September 2025 so people can learn from it and c
 - A Discord bot token and the roles, channels and forum tags referenced by the environment configuration.
 - The **Message Content** privileged intent enabled in the Discord developer portal. Members and Presence intents are deliberately disabled.
 - Discord permissions for the enabled features, including sending messages, reading history, managing messages and threads, managing webhooks, and managing channels where required.
-- Writable SQLite storage and network access to Discord, Sapphire's status services and ntfy.
+- Writable SQLite storage and network access to Discord and ntfy.
 
-**This bot is tailored to one support server.** Some integrations use hard-coded IDs and channel names; review [configuration](Documentation/configuration.md) before adapting it to another server.
+**This bot is tailored to one support server.** Review [configuration](Documentation/configuration.md) before adapting it to another server.
 
 ## Local setup
 
@@ -61,7 +59,7 @@ Run these commands yourself from the repository root.
    python main.py
    ```
 
-7. In the server, use `@Sapphire Helper sync` from an account with a configured expert, moderator or developer role. Use your instance's actual bot mention. Refresh the Discord client if slash commands do not appear immediately.
+7. In the server, use `@TANK49 Helper sync` from an account with a configured expert, moderator or developer role. Use your instance's actual bot mention. Refresh the Discord client if slash commands do not appear immediately.
 
 Missing or malformed numeric environment values can prevent startup. Keep the completed `.env` out of version control.
 
@@ -76,10 +74,6 @@ For container deployment, see [the Docker guide](docker-readme.md).
 - [Contributing](.github/CONTRIBUTING.md): issues, style, validation and pull requests.
 - [Changelog](CHANGELOG.md): recorded release and development changes.
 
-## Contributing
-
-Create an issue before opening a pull request, check whether it is already assigned, and link the pull request to that issue. Include reproduction steps for bugs and test code changes before submitting them. Read [the contribution guide](.github/CONTRIBUTING.md) for details.
-
 ## Licence
 
-Sapphire Helper is licensed under [Apache License 2.0](LICENSE), with the copyright notice for kiki0124 retained in the licence file.
+TANK49 Helper is a fork of Sapphire Helper, which is licensed under [Apache License 2.0](LICENSE), with the copyright notice for kiki0124 retained in the licence file.

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import discord
 from discord.ext import commands, tasks
-from utils import check_time_more_than, generate_random_id
+from utils import check_time_more_than, generate_random_id, get_applied_product_tags
 import random
 import asyncio
 from discord import ui
@@ -21,11 +21,9 @@ load_dotenv()
 SOLVED_TAG_ID = int(os.getenv("SOLVED_TAG_ID"))
 NOT_SOLVED_TAG_ID = int(os.getenv("NOT_SOLVED_TAG_ID"))
 UNANSWERED_TAG_ID = int(os.getenv('UNANSWERED_TAG_ID'))
-APPEAL_GG_TAG_ID = int(os.getenv("APPEAL_GG_TAG_ID"))
 
 SUPPORT_CHANNEL_ID = int(os.getenv('SUPPORT_CHANNEL_ID'))
 NEED_DEV_REVIEW_TAG_ID = int(os.getenv('NEED_DEV_REVIEW_TAG_ID'))
-CUSTOM_BRANDING_TAG_ID = int(os.getenv("CUSTOM_BRANDING_TAG_ID"))
 MODERATORS_ROLE_ID = int(os.getenv("MODERATORS_ROLE_ID"))
 EXPERTS_ROLE_ID = int(os.getenv("EXPERTS_ROLE_ID"))
 ALERTS_THREAD_ID = int(os.getenv("ALERTS_THREAD_ID"))
@@ -44,13 +42,8 @@ class CloseNowRow(ui.ActionRow):
         await interaction.message.edit(view=new_view)
 
         solved = interaction.channel.parent.get_tag(SOLVED_TAG_ID)
-        appeal = interaction.channel.parent.get_tag(APPEAL_GG_TAG_ID)
-        cb = interaction.channel.parent.get_tag(CUSTOM_BRANDING_TAG_ID)
         tags = [solved]
-        if appeal in interaction.channel.applied_tags:
-            tags.append(appeal)
-        if cb in interaction.channel.applied_tags:
-            tags.append(cb)
+        tags.extend(get_applied_product_tags(interaction.channel))
 
         action_id = generate_random_id()
 
@@ -273,12 +266,7 @@ class Reminders(commands.Cog):
                 continue
 
             tags = [support.get_tag(SOLVED_TAG_ID)]
-            cb = support.get_tag(CUSTOM_BRANDING_TAG_ID)
-            appeal = support.get_tag(APPEAL_GG_TAG_ID)
-            if CUSTOM_BRANDING_TAG_ID in post._applied_tags:
-                tags.append(cb)
-            if APPEAL_GG_TAG_ID in post._applied_tags:
-                tags.append(appeal)
+            tags.extend(get_applied_product_tags(post))
             action_id = generate_random_id()
             await post.send("This post was automatically marked as **Solved** because the post creator left the server.")
             await post.edit(archived=True, reason=f"ID: {action_id}. Post creator left the server, auto close post", applied_tags=tags)
@@ -356,14 +344,8 @@ class Reminders(commands.Cog):
                 continue
 
             if NEED_DEV_REVIEW_TAG_ID not in post._applied_tags:
-                applied_tags = post.applied_tags
                 tags = [post.parent.get_tag(SOLVED_TAG_ID)]
-                cb = post.parent.get_tag(CUSTOM_BRANDING_TAG_ID)
-                appeal = post.parent.get_tag(APPEAL_GG_TAG_ID)
-                if cb in applied_tags: 
-                    tags.append(cb)
-                if appeal in post.applied_tags:
-                    tags.append(appeal)
+                tags.extend(get_applied_product_tags(post))
                 action_id = generate_random_id()
                 try:
                     await post.edit(archived=True, 
