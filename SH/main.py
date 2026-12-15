@@ -130,22 +130,22 @@ class SHBot(commands.Bot):
         print_exception(error)
 
     @cached()
-    async def get_unsolve_id(self) -> int:
+    async def get_unsolve_id(self, guild: discord.Guild | discord.Object | None = None) -> int:
         """  
         Get the id of /unsolve command.
         This fetches the command from discord and caches the result
         """
         unsolve_id = 1281211280618950708
-        for command in await self.tree.fetch_commands():
+        for command in await self.tree.fetch_commands(guild=guild):
             if command.name == "unsolve": 
                 unsolve_id=command.id
                 break
         return unsolve_id
 
     @cached()
-    async def get_solved_id(self):
+    async def get_solved_id(self, guild: discord.Guild | discord.Object | None = None):
         solved_id = 1274997472162349079
-        for command in await self.tree.fetch_commands():
+        for command in await self.tree.fetch_commands(guild=guild):
             if command.name == "solved": 
                 solved_id=command.id
                 break

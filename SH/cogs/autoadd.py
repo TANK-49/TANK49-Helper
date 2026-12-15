@@ -62,7 +62,7 @@ class ConfirmCloseButtons(ui.ActionRow):
 
         if self.is_owner:
             description = f"Heya {interaction.user.mention}, please send a message here explaining what you still need help with."
-            footer = f"-# When the issue is resolved, you may use </solved:{await interaction.client.get_solved_id()}> to mark it as solved."
+            footer = f"-# When the issue is resolved, you may use </solved:{await interaction.client.get_solved_id(interaction.guild)}> to mark it as solved."
             view = ui.LayoutView().add_item(ui.Container(ui.TextDisplay(description), ui.Separator(visible=True), 
                                                             ui.TextDisplay(footer)))
             await interaction.message.reply(view=view)
@@ -172,7 +172,7 @@ class AutoAdd(commands.Cog):
         if SOLVED_TAG_ID not in tags and NEED_DEV_REVIEW_TAG_ID not in tags and message.id != message.channel.id: # if the message id == message channel id it means that its a starter message of a thread.
             if SOLVED_POSITIVE_PATTERN.search(message.content) is None or SOLVED_NEGATIVE_PATTERN.search(message.content) is not None:
                 return
-            await message.reply(content=f"-# <:tree_corner:1582198084119826472>Command suggestion: </solved:{await self.bot.get_solved_id()}>")
+            await message.reply(content=f"-# <:tree_corner:1582198084119826472>Command suggestion: </solved:{await self.bot.get_solved_id(message.guild)}>")
             self.sent_cmd_suggestion_posts.add(message.channel.id)
 
     async def replace_unanswered_tag(self, message: discord.Message):

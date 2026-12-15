@@ -68,7 +68,7 @@ class CloseNowRow(ui.ActionRow):
 
         if self.is_owner:
             description = f"Heya {interaction.user.mention}, please send a message here explaining what you still need help with."
-            footer = f"-# When the issue is resolved, you may use </solved:{await interaction.client.get_solved_id()}> to mark it as solved."
+            footer = f"-# When the issue is resolved, you may use </solved:{await interaction.client.get_solved_id(interaction.guild)}> to mark it as solved."
             view = ui.LayoutView().add_item(ui.Container(ui.TextDisplay(description), ui.Separator(), ui.TextDisplay(footer)))
             await interaction.message.reply(view=view)
         else:
